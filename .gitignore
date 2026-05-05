@@ -1,0 +1,12 @@
+.env
+**/assets/outputs/*.mp4
+**/assets/outputs/*.jpg
+**/assets/outputs/*.png
+**/assets/*.jpg
+**/assets/*.jpeg
+**/assets/*.png
+**/assets/*.mp4
+!**/.gitkeep
+__pycache__/
+*.pyc
+.DS_Store
