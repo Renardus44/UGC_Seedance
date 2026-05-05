@@ -79,41 +79,51 @@ def generate_video(
 
 
 def poll(task_id, label="Generating", interval=30):
-    """Poll task status every `interval` seconds until done. Returns result data dict."""
-    success_statuses = {"succeed", "success", "generated", "completed"}
-    fail_statuses = {"failed", "error"}
+    """Poll task status every `interval` seconds until done. Returns result data dict.
 
+    kie.ai state values: waiting → success | fail
+    Result URL lives in data.resultJson (JSON string) → resultUrls[0]
+    """
     while True:
         time.sleep(interval)
         r = requests.get(
-            f"{API_BASE}/api/v1/jobs/getTaskDetail",
+            f"{API_BASE}/api/v1/jobs/recordInfo",
             headers=AUTH_HEADERS,
             params={"taskId": task_id},
         )
         data = r.json()
         task_data = data.get("data", {})
-        status = task_data.get("status", "unknown")
-        print(f"  {time.strftime('%H:%M:%S')} {label}: {status}", flush=True)
+        state = task_data.get("state", "unknown")
+        print(f"  {time.strftime('%H:%M:%S')} {label}: {state}", flush=True)
 
-        if status in success_statuses:
+        if state == "success":
             return task_data
-        if status in fail_statuses:
-            print(f"  Generation failed. Response: {task_data}")
+        if state == "fail":
+            print(f"  Generation failed — code: {task_data.get('failCode')}, msg: {task_data.get('failMsg')}")
             return task_data
 
 
 def download(task_data, dest):
-    """Download video from task result to dest path. Returns True on success."""
-    url = (
-        task_data.get("videoUrl")
-        or task_data.get("url")
-        or task_data.get("outputUrl")
-        or (task_data.get("video") or {}).get("url")
-        or (task_data.get("output") or {}).get("url")
-    )
+    """Download video from task result to dest path. Returns True on success.
+
+    kie.ai result structure: data.resultJson is a JSON string → {"resultUrls": ["https://..."]}
+    """
+    import json
+
+    result_json_str = task_data.get("resultJson")
+    if not result_json_str:
+        print(f"  No resultJson in response: {task_data}")
+        return False
+
+    try:
+        result = json.loads(result_json_str)
+        url = result.get("resultUrls", [None])[0]
+    except (json.JSONDecodeError, IndexError):
+        print(f"  Could not parse resultJson: {result_json_str}")
+        return False
 
     if not url:
-        print(f"  No video URL in response: {task_data}")
+        print(f"  resultUrls is empty: {result}")
         return False
 
     r = requests.get(url, stream=True)
