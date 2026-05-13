@@ -1,4 +1,11 @@
 .env
+# generated outputs
+**/outputs/*.mp4
+**/outputs/*.jpg
+**/outputs/*.png
+# reference videos (large binaries)
+**/*.mp4
+# legacy assets structure
 **/assets/outputs/*.mp4
 **/assets/outputs/*.jpg
 **/assets/outputs/*.png
@@ -10,3 +17,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+# claude internal
+.claude/
+.tmp_video_prompt_builder_skill/
